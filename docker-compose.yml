@@ -1,0 +1,17 @@
+services:
+  screencast:
+    build: .
+    image: screencast:latest
+    container_name: screencast
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3700}:3700"
+    environment:
+      - PORT=3700
+      # 配置你的 GitHub 仓库（owner/repo）后即可在后台一键检测 GitHub Releases 新版本
+      - UPDATE_GITHUB_REPO=hopekayo/ScreenCast
+      # 或指定自定义版本清单地址（返回 { version, changelog, url }）
+      # - UPDATE_MANIFEST_URL=https://releases.example.com/latest.json
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
