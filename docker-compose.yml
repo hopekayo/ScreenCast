@@ -1,7 +1,8 @@
 services:
   screencast:
-    build: .
-    image: screencast:latest
+    image: ghcr.io/hopekayo/screencast:latest
+    # 如需本地自行构建，取消下面注释并运行 docker compose up -d --build
+    # build: .
     container_name: screencast
     restart: unless-stopped
     ports:
