@@ -1,5 +1,5 @@
-# 构建阶段
-FROM node:20-alpine AS builder
+# 前端构建阶段（始终在宿主机原生架构运行，产出架构无关的静态 dist/，避免 QEMU 模拟卡死）
+FROM --platform=$BUILDPLATFORM node:20-alpine AS builder
 WORKDIR /app
 
 RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
@@ -13,17 +13,21 @@ COPY src ./src
 
 RUN pnpm build
 
-# 运行阶段
+# 生产依赖阶段（express / cors / multer 均为纯 JS，原生架构安装极快）
+FROM --platform=$BUILDPLATFORM node:20-alpine AS prod-deps
+WORKDIR /app
+
+COPY package.json ./
+RUN npm install --omit=dev --no-audit --no-fund
+
+# 运行阶段（目标架构：linux/amd64 & linux/arm64）
 FROM node:20-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3700
 
-RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
-
 COPY package.json ./
-RUN pnpm install --prod --no-frozen-lockfile
-
+COPY --from=prod-deps /app/node_modules ./node_modules
 COPY server ./server
 COPY --from=builder /app/dist ./dist
 
