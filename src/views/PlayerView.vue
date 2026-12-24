@@ -19,6 +19,38 @@
           {{ t('player.selectDesc', { param: '?code=room-101' }) }}
         </p>
 
+        <!-- HTTPS 且未安装为独立 PWA 时显示安装引导条 -->
+        <div v-if="showPwaBanner" class="pwa-banner">
+          <div class="pwa-banner-body">
+            <div class="pwa-banner-title">
+              <span class="pwa-badge">PWA</span>
+              <span>{{ t('player.pwaTitle') }}</span>
+            </div>
+            <p class="pwa-banner-desc">
+              {{
+                deferredInstallPrompt
+                  ? t('player.pwaDescPrompt')
+                  : isIosBrowser
+                    ? t('player.pwaDescIos')
+                    : t('player.pwaDescGeneric')
+              }}
+            </p>
+          </div>
+          <div class="pwa-banner-actions">
+            <button
+              v-if="deferredInstallPrompt"
+              type="button"
+              class="pwa-install-btn"
+              @click="triggerPwaInstall"
+            >
+              {{ t('player.pwaInstallBtn') }}
+            </button>
+            <button type="button" class="pwa-dismiss-btn" @click="dismissPwaBanner">
+              {{ t('player.pwaDismiss') }}
+            </button>
+          </div>
+        </div>
+
         <div v-if="allDevices.length > 0" class="device-grid">
           <button
             v-for="d in allDevices"
@@ -161,6 +193,15 @@
       <!-- 非全屏且非 PWA 独立模式时展示右下角操作条（位于 iframe 之上，进入全屏自动隐藏） -->
       <div v-if="!isFullscreenMode" class="player-fab-group">
         <button
+          v-if="showPwaBanner && deferredInstallPrompt"
+          type="button"
+          class="fullscreen-fab pwa-fab"
+          :title="t('player.pwaTitle')"
+          @click.stop="triggerPwaInstall"
+        >
+          <span>{{ t('player.pwaInstallBtn') }}</span>
+        </button>
+        <button
           type="button"
           class="fullscreen-fab"
           :title="t('player.switchScreenTitle')"
@@ -225,6 +266,70 @@ const standbyTimeText = computed(() => {
 const standbyDateText = computed(() => formatStandbyDate(nowMs.value, locale.value))
 const isFullscreenMode = ref(false)
 const cursorHidden = ref(false)
+
+// PWA 安装引导（仅 HTTPS 且未以独立 PWA 运行时展示）
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>
+}
+
+const PWA_DISMISS_KEY = 'screencast:pwa_install_dismissed'
+const deferredInstallPrompt = ref<BeforeInstallPromptEvent | null>(null)
+const isHttpsContext = ref(false)
+const isStandaloneApp = ref(false)
+const isIosBrowser = ref(false)
+const pwaDismissed = ref(false)
+
+const showPwaBanner = computed(
+  () => isHttpsContext.value && !isStandaloneApp.value && !pwaDismissed.value
+)
+
+function detectStandalonePwa(): boolean {
+  const isStandalone =
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
+  // macOS 浏览器全屏/F11 也会触发 (display-mode: fullscreen)，但仍有地址栏（outerHeight - innerHeight > 20）
+  const isChromelessFullscreen =
+    window.matchMedia?.('(display-mode: fullscreen)').matches &&
+    Math.abs(window.outerHeight - window.innerHeight) < 20
+  return isStandalone || isChromelessFullscreen
+}
+
+function onBeforeInstallPrompt(ev: Event) {
+  ev.preventDefault()
+  deferredInstallPrompt.value = ev as BeforeInstallPromptEvent
+  isStandaloneApp.value = false
+}
+
+function onAppInstalled() {
+  deferredInstallPrompt.value = null
+  isStandaloneApp.value = true
+}
+
+async function triggerPwaInstall() {
+  const promptEv = deferredInstallPrompt.value
+  if (!promptEv) return
+  try {
+    await promptEv.prompt()
+    const choice = await promptEv.userChoice
+    if (choice.outcome === 'accepted') {
+      isStandaloneApp.value = true
+    }
+  } catch {
+    // ignore
+  } finally {
+    deferredInstallPrompt.value = null
+  }
+}
+
+function dismissPwaBanner() {
+  pwaDismissed.value = true
+  try {
+    localStorage.setItem(PWA_DISMISS_KEY, '1')
+  } catch {
+    // ignore
+  }
+}
 
 let initialReloadVersion: number | null = null
 let eventSource: EventSource | null = null
@@ -506,10 +611,7 @@ function backToSelect() {
 function checkFullscreenState() {
   const doc = document as Document & { webkitFullscreenElement?: Element | null }
   const isNativeFs = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement)
-  const isStandalone =
-    window.matchMedia?.('(display-mode: fullscreen)').matches ||
-    window.matchMedia?.('(display-mode: standalone)').matches ||
-    Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
+  const isStandalone = detectStandalonePwa()
   isFullscreenMode.value = isNativeFs || isStandalone
   if (isFullscreenMode.value) {
     scheduleCursorHide()
@@ -641,6 +743,20 @@ watch(
 )
 
 onMounted(() => {
+  isHttpsContext.value = window.location.protocol === 'https:'
+  isStandaloneApp.value = detectStandalonePwa()
+  const ua = navigator.userAgent || ''
+  isIosBrowser.value =
+    /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  try {
+    pwaDismissed.value = localStorage.getItem(PWA_DISMISS_KEY) === '1'
+  } catch {
+    pwaDismissed.value = false
+  }
+  window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt)
+  window.addEventListener('appinstalled', onAppInstalled)
+
   checkFullscreenState()
   document.addEventListener('fullscreenchange', checkFullscreenState)
   document.addEventListener('webkitfullscreenchange', checkFullscreenState)
@@ -653,6 +769,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
   cleanupConnection()
   releaseWakeLock()
+  window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt)
+  window.removeEventListener('appinstalled', onAppInstalled)
   document.removeEventListener('fullscreenchange', checkFullscreenState)
   document.removeEventListener('webkitfullscreenchange', checkFullscreenState)
   document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -727,6 +845,100 @@ onBeforeUnmount(() => {
 .fullscreen-fab:hover {
   opacity: 1;
   background: rgba(37, 99, 235, 0.88);
+}
+
+.pwa-fab {
+  border-color: rgba(96, 165, 250, 0.45);
+  background: rgba(37, 99, 235, 0.78);
+}
+
+.pwa-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.32);
+}
+
+.pwa-banner-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.pwa-banner-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f1f5f9;
+  margin-bottom: 4px;
+}
+
+.pwa-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.pwa-banner-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+.pwa-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pwa-install-btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: none;
+  background: #2563eb;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pwa-install-btn:hover {
+  background: #1d4ed8;
+}
+
+.pwa-dismiss-btn {
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pwa-dismiss-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+@media (max-width: 600px) {
+  .pwa-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 /* 引导页 */
