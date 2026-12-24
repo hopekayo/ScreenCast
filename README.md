@@ -1,139 +1,157 @@
-# ScreenCast — 极简远程大屏播控系统
+# ScreenCast — Lightweight Remote Digital Signage & Screen Broadcast System
 
-轻量级、零数据库依赖的远程大屏 / 会议室门口屏 / 展厅看板播控系统。任意现有 Web 页面只需作为一条 `url` 链接接入，即可统一远程切换网页、图片、视频、欢迎文案、轮播列表、临时插播与底部跑马灯。
+English | [简体中文](README.zh-CN.md)
 
-## 界面预览
+A lightweight, zero-database remote broadcast and digital signage system for meeting room door tablets, lobby displays, and office dashboards. Turn any browser into a remotely controlled screen—embed existing web dashboards via `url`, or push images, videos, welcome banners, rotating playlists, temporary overrides, and bottom marquee notices in real time.
 
-### 播控管理后台（默认批量设置 + 按屏覆写 + 实时预览小窗）
-支持多选分组筛选、引用「各屏默认内容」、单条节目「按屏单独覆写」，以及右下角 16:9 实时预览小窗（点击可全屏预览）：
+## Screenshots
 
-![管理后台批量设置与实时预览](docs/screenshots/admin-batch.png)
+### Admin Console (Batch-First Playlist + Per-Screen Override + Live Preview Dock)
+Supports multi-select group filtering, referencing each screen's own default content (`+ Device Default`), per-screen overrides on individual items, and a floating 16:9 live preview dock (click for fullscreen preview):
 
-### 单屏精编与离线扫码直连
-点击左侧任意屏幕进入单屏编辑，支持自定义「默认展示内容」（任意类型）、复制播放地址或弹窗扫码直连：
+![Admin Batch Setup & Live Preview](docs/screenshots/admin-batch.png)
 
-| 单屏编辑 | 离线二维码弹窗 |
+### Single-Screen Editor & Offline QR Code
+Click any screen on the left for single-screen editing—configure custom default display content (any type), copy the player URL, or open an offline QR code for instant tablet/phone scanning:
+
+| Single-Screen Editor | Offline QR Code Modal |
 | :---: | :---: |
-| ![单屏编辑](docs/screenshots/admin-single.png) | ![离线二维码弹窗](docs/screenshots/admin-qrcode.png) |
+| ![Single-Screen Editor](docs/screenshots/admin-single.png) | ![Offline QR Code](docs/screenshots/admin-qrcode.png) |
 
-### 本地常用素材库
-纯前端 `localStorage` 存储，最近下发过的素材自动收录，支持手动添加/收藏，以及在每条节目卡片内按类型「素材库快选」：
+### Local Material Library
+Stored purely in browser `localStorage`—recently pushed items are auto-recorded, with manual bookmarking and per-item quick-pick filtered by type:
 
-![本地常用素材库](docs/screenshots/admin-materials.png)
+![Local Material Library](docs/screenshots/admin-materials.png)
 
-### 终端播放效果（迎宾欢迎牌 + 跑马灯 / 大字时钟待机页）
-| 迎宾欢迎牌 + 底部跑马灯 | 时钟待机页（支持自定义品牌 Logo） |
+### Player Display (Welcome Banner + Marquee / Standby Clock)
+| Welcome Banner + Bottom Marquee | Standby Clock (Custom Brand Logo) |
 | :---: | :---: |
-| ![迎宾欢迎牌与跑马灯](docs/screenshots/player-welcome.png) | ![大字时钟待机页](docs/screenshots/player-standby.png) |
+| ![Welcome Banner & Marquee](docs/screenshots/player-welcome.png) | ![Standby Clock](docs/screenshots/player-standby.png) |
 
-## 功能特性
+## Key Features
 
-- **零外部数据库依赖**：基于 Node.js + Express，配置原子落盘至本地 `data/db.json`，图片/视频素材由本地 `uploads/` 托管，开箱即用。
-- **秒级远程实时控制**：SSE（`EventSource`）长连接实时推送 + 30 秒 HTTP 轮询兜底 + 终端 `localStorage` 断网缓存防白屏 + 65 秒在线心跳检测。
-- **4 种展示内容**：
-  - `url`：全屏嵌入任意网页链接，轮播时自动保活 `iframe` 避免反复白屏重载；
-  - `image`：支持本地上传或外链图片，支持 `cover` / `contain` 填充方式与尺寸比例建议提示；
-  - `text`：全屏欢迎牌 / 公告文案，内置多套配色主题并支持自定义背景图；
-  - `video`：支持本地上传或外链视频（MP4 / WebM，静音自动循环播放）。
-- **批量群控优先 & 差异化下发**：
-  - 后台默认进入**批量设置播放列表**模式，支持左侧**多选分组**筛选、一键批量下发播放列表、临时插播、跑马灯、远程刷新或恢复默认；
-  - 批量播放列表支持 **「+ 各屏默认」**（下发时自动替换为每台屏各自的默认展示内容）和单条节目 **「按屏覆写」**（为不同屏幕单独指定专属链接/图片/视频/文案）；
-  - 点击左侧任意屏幕卡片即可切换为**单屏编辑**，支持独立名称、分组、默认展示内容与设备删除。
-- **自定义默认展示 & 时钟待机页**：
-  - 每台屏幕均可配置任意类型（网页 / 图片 / 文案 / 视频）的「默认展示内容」，点击「恢复默认」一键切回；
-  - 播放列表为空或未设默认展示时，自动呈现大字实时时钟待机画面，并支持在后台顶栏设置**自定义品牌 Logo**及**白色背景框开关**，实时推送到全部终端。
-- **实时预览 & 本地素材库**：
-  - 后台右下角提供 16:9 **实时预览小窗**，无需保存即可预览当前编排效果，点击可全屏预览；
-  - 纯前端 `localStorage` **常用素材库**，自动收录最近下发过的素材，支持手动添加/收藏，以及在节目卡片内按类型「素材库快选」。
-- **终端全屏与 PWA 支持**：
-  - 支持离线生成屏幕播放地址二维码，方便平板/手机扫码直连；
-  - 支持 PWA 安装、双击屏幕任意位置切换全屏、全屏自动隐藏鼠标指针及 `Screen Wake Lock` 防自动息屏。
-- **后台密码保护（播放端免密）**：
-  - 首次访问 `/admin` 时初始化管理员密码（`scrypt` 加盐哈希落盘），管理写接口统一鉴权；
-  - 终端 `/player` 页面与配置读取接口完全免密，避免大屏断电重启后卡在登录页；
-  - 支持通过独立隐藏路由 `/admin/password` 修改管理员密码（界面不暴露入口）。
+- **Zero External Database**: Single-process Node.js + Express backend with atomic `data/db.json` storage and local `uploads/` hosting—no MySQL or Redis required.
+- **Real-Time SSE Control**: Instant config push via `EventSource` (SSE), 30s HTTP polling fallback, offline `localStorage` cache to prevent blank screens, and 65s online heartbeat detection.
+- **4 Content Types**:
+  - `url`: Fullscreen keep-alive `iframe` for any web page or dashboard (avoids white-flash reloads during rotation);
+  - `image`: Local upload or external URL with `cover` / `contain` fit modes and aspect-ratio tips;
+  - `text`: Fullscreen welcome banners / notices with built-in color themes and optional background images;
+  - `video`: Local upload or external URL (MP4 / WebM, muted autoplay loop).
+- **Batch-First Management & Per-Screen Customization**:
+  - Defaults to **Batch Playlist Setup** with multi-select group filtering and one-click batch push, override, marquee, reload, or reset;
+  - Supports **`+ Device Default`** (automatically resolves to each screen's own configured default content on push) and **`Per-Screen` override** on any single item;
+  - Click any screen card on the left to switch to **Single Edit** mode.
+- **Custom Default Display, Standby Clock & Brand Logo**:
+  - Configure any content type as a screen's default display and restore it with one click;
+  - Empty playlists automatically display a large real-time clock standby screen;
+  - Click the **top-left brand area** in Admin to upload/set a custom Brand Logo (with optional white background box toggle) synced to both Admin and all standby screens.
+- **Live Preview & Local Material Library**:
+  - Floating 16:9 live preview dock in the bottom-right corner with fullscreen preview (`Esc` to exit);
+  - Pure frontend `localStorage` material library with automatic recent history, manual bookmarking, and type-filtered quick-pick inside every playlist card.
+- **PWA, Auto-Resume & Fullscreen Kiosk Support**:
+  - Built-in PWA manifest & Service Worker with an **HTTPS install prompt banner** when not yet installed;
+  - **Auto-remembers the last opened screen** so launching the PWA icon goes straight to playback;
+  - Double-click anywhere to toggle fullscreen, auto-hide cursor in fullscreen, and `Screen Wake Lock` to prevent display sleep.
+- **Bilingual UI (EN / 中文) & Admin Password Protection**:
+  - Defaults to English with one-click switching to Simplified Chinese;
+  - First-time visit to `/admin` initializes an admin password (`scrypt` salted hash); `/player` remains password-free so mounted displays never stall on reboot;
+  - Hidden password change route at `/admin/password` (no visible link in UI).
+- **Docker Ready & Built-In Update Checker**:
+  - Multi-arch Docker image (`linux/amd64`, `linux/arm64`) published on GHCR + in-app GitHub Releases / custom manifest version checker.
 
-## 快速启动
+## Quick Start
 
-需要 Node.js 18+ 与 `pnpm`。
+### Option 1: Docker Compose (Recommended)
 
 ```bash
-# 安装依赖
+# Pull prebuilt multi-arch image and start (persists ./data and ./uploads)
+docker compose pull && docker compose up -d
+
+# Upgrade later without losing any data
+docker compose pull && docker compose up -d
+```
+
+Prebuilt image: `ghcr.io/hopekayo/screencast:latest`
+
+### Option 2: Local Node.js (Node 18+ & `pnpm`)
+
+```bash
 pnpm install
 
-# 开发模式（前端 http://localhost:5178 + 后端 http://localhost:3700）
+# Development (Frontend http://localhost:5178 + Backend http://localhost:3700)
 pnpm dev
 
-# 生产模式（构建前端并由单进程托管在 http://localhost:3700）
+# Production (Builds frontend and serves everything on http://localhost:3700)
 pnpm build
 pnpm start
 ```
 
-可通过环境变量指定服务端口：
+Specify a custom port with `PORT=8080 pnpm start`.
 
-```bash
-PORT=8080 pnpm start
-```
+## Routes
 
-### Docker Compose 一键部署与升级（推荐）
-
-```bash
-# 构建并后台启动（自动挂载 ./data 与 ./uploads 持久化数据）
-docker compose up -d --build
-
-# 后续版本一键升级（保留全部屏幕配置与上传素材）
-docker compose pull && docker compose up -d
-```
-
-> 在 `docker-compose.yml` 中配置 `UPDATE_GITHUB_REPO=owner/ScreenCast`（或 `UPDATE_MANIFEST_URL`）后，管理后台顶栏会自动检测新版本并提示更新日志。
-
-## 路由说明
-
-| 路由 | 说明 |
+| Route | Description |
 | --- | --- |
-| `/` | 默认重定向至 `/player` 终端选屏页 |
-| `/player` | 终端选屏页（仅展示后台已创建的屏幕，不支持终端侧新增） |
-| `/player?code=<设备编码>` | 指定屏幕的播放画布（双击任意位置可切换全屏） |
-| `/admin` | 播控管理后台（首次访问需初始化管理员密码） |
-| `/admin/password` | 管理员密码修改页（独立路由，需校验原密码） |
+| `/` | Redirects to `/player` |
+| `/player` | Player screen picker (auto-resumes the last opened screen if remembered) |
+| `/player?code=<CODE>` | Playback canvas for a specific screen |
+| `/player?select=1` | Force open the screen picker without auto-resuming |
+| `/admin` | Admin Console (initializes admin password on first visit) |
+| `/admin/password` | Standalone password change page (requires current password) |
 
-## 使用指南
+## PWA & Fullscreen Deployment Guide
 
-1. **初始化并登录后台**：访问 `http://<服务器地址>:3700/admin`，首次进入按提示设置管理员密码。
-2. **新增屏幕设备**：点击右上角 **「+ 新增屏幕」**，填写设备编码（如 `room-101`）、名称、分组，并可选设置默认展示内容（如填入任意看板链接 `https://example.com/dashboard`）。
-3. **编排与下发内容**：
-   - 默认处于**批量设置模式**，可在左侧按分组多选或勾选目标屏幕，统一配置播放列表（支持「各屏默认」与「按屏覆写」）、临时插播或底部跑马灯并一键下发；
-   - 点击左侧某台屏幕卡片进入**单屏编辑**，可复制播放地址或点击 **「二维码」** 供终端扫码打开。
-4. **终端全屏部署建议**：
-   - **Windows 平板 / 电脑（推荐 Edge / Chrome Kiosk 模式，开机真全屏且刷新不退出）**：
-     ```bash
-     msedge --kiosk "http://<服务器地址>:3700/player?code=room-101" --edge-kiosk-type=fullscreen --no-first-run
-     ```
-   - **Android / iPad 平板**：在浏览器中打开终端页面后选择「添加到主屏幕」以 PWA 模式运行，或直接点击页面右下角「全屏」按钮 / 双击屏幕进入全屏。
+### 1. Installing as a PWA (Tablets / Desktops)
+- When served over **HTTPS** and not yet installed, the `/player` screen picker automatically shows an **Install as Fullscreen App (PWA)** banner:
+  - **Chrome / Edge (Windows Tablet, Android, Desktop)**: Click **Install App** in the banner to trigger the native install dialog;
+  - **iPad / iPhone (Safari)**: Follow the banner hint — tap Safari's **Share** icon → **Add to Home Screen**;
+  - Dismissing the banner remembers your preference in `localStorage`.
+- Once installed, launching the ScreenCast icon opens in fullscreen/standalone mode and **automatically resumes the last opened screen**.
 
-## 目录结构
+### 2. Switching Screens on a Terminal
+- **Windowed mode**: Click the **Switch** button next to **Fullscreen** in the bottom-right corner;
+- **Fullscreen / PWA mode**: **Tap the top-left corner 5 times within 2 seconds** (invisible anti-accidental-touch hotspot) to jump back to `/player?select=1`;
+- **Direct URL**: Navigate to `/player?select=1`.
+
+### 3. Windows Tablet / PC Kiosk Mode (Unattended Auto-Start)
+For mounted Windows displays (works over plain HTTP without HTTPS):
+
+```bash
+msedge --kiosk "http://<SERVER_IP>:3700/player?code=room-101" --edge-kiosk-type=fullscreen --no-first-run
+```
+
+Add this shortcut to `shell:startup` and disable screen sleep in Windows Power Settings.
+
+## Project Structure
 
 ```text
 ScreenCast/
-├── docs/
-│   └── screenshots/        # README 功能预览截图
-├── public/                 # PWA manifest、Service Worker 与静态图标资源
+├── .github/workflows/      # GitHub Actions multi-arch GHCR Docker publish workflow
+├── docs/screenshots/       # README feature screenshots
+├── public/                 # PWA manifest, Service Worker & app icons
 ├── server/
-│   ├── index.mjs           # Express API、SSE 实时推送、文件上传与鉴权中间件
-│   └── store.mjs           # data/db.json 原子读写、心跳状态、系统设置与密码哈希校验
+│   ├── index.mjs           # Express API, SSE push, uploads, auth & update checker
+│   └── store.mjs           # Atomic data/db.json store, heartbeats, settings & scrypt auth
 ├── src/
-│   ├── api.ts              # 前端请求封装与鉴权 Token 管理
-│   ├── router.ts           # 路由配置（/player、/admin、/admin/password）
-│   ├── types.ts            # 播放节目、设备配置与主题预设类型定义
+│   ├── api.ts              # Frontend HTTP client & auth token management
+│   ├── i18n.ts             # Zero-dependency EN / zh-CN localization (default EN)
+│   ├── router.ts           # Routes (/player, /admin, /admin/password)
+│   ├── types.ts            # Shared TypeScript interfaces & theme presets
 │   └── views/
-│       ├── PlayerView.vue          # 终端播放画布、轮播/插播渲染、全屏与待机页
-│       ├── AdminView.vue           # 播控管理后台、实时预览小窗与本地素材库
-│       └── AdminPasswordView.vue   # 独立管理员密码修改页
-├── data/                   # 运行时自动生成（已在 .gitignore 中忽略）
-└── uploads/                # 上传的图片/视频素材目录（已在 .gitignore 中忽略）
+│       ├── PlayerView.vue          # Playback stage, PWA prompt, Wake Lock & standby clock
+│       ├── AdminView.vue           # Admin console, live preview dock & local library
+│       └── AdminPasswordView.vue   # Hidden admin password change page
+├── Dockerfile
+├── docker-compose.yml
+├── data/                   # Auto-created at runtime (gitignored)
+└── uploads/                # Uploaded images & videos (gitignored)
 ```
 
-## 技术栈
+## Tech Stack
 
-- **前端**：Vue 3、TypeScript、Vue Router 4、Vite 6、`qrcode`
-- **后端**：Node.js、Express 4、`multer`、`cors`
+- **Frontend**: Vue 3, TypeScript, Vue Router 4, Vite 6, `qrcode`
+- **Backend**: Node.js, Express 4, `multer`, `cors`
+
+## License
+
+[MIT](LICENSE)

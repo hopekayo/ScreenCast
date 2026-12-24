@@ -34,6 +34,8 @@
 
         <p v-else class="setup-empty">{{ t('player.emptyDevices') }}</p>
 
+        <p class="setup-switch-tip">{{ t('player.switchTip') }}</p>
+
         <!-- <div class="setup-footer">
           <router-link to="/admin" class="admin-link">{{ t('player.goAdmin') }}</router-link>
         </div> -->
@@ -146,22 +148,38 @@
         </div>
       </div>
 
+      <!-- 左上角隐形热区：全屏/PWA 模式下 2 秒内连点 5 下可切回选屏页 -->
+      <div
+        class="corner-switch-hotspot"
+        @click.stop="onCornerHotspotClick"
+        @dblclick.stop
+      />
+
       <!-- 离线微弱提示角标（不遮挡主体） -->
       <div v-if="offline" class="offline-pill">{{ t('player.reconnecting') }}</div>
 
-      <!-- 非全屏且非 PWA 独立模式时展示悬浮全屏按钮（位于 iframe 之上，进入全屏自动隐藏） -->
-      <button
-        v-if="!isFullscreenMode"
-        type="button"
-        class="fullscreen-fab"
-        :title="t('player.fullscreenTitle')"
-        @click.stop="enterFullscreen"
-      >
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
-        </svg>
-        <span>{{ t('player.fullscreen') }}</span>
-      </button>
+      <!-- 非全屏且非 PWA 独立模式时展示右下角操作条（位于 iframe 之上，进入全屏自动隐藏） -->
+      <div v-if="!isFullscreenMode" class="player-fab-group">
+        <button
+          type="button"
+          class="fullscreen-fab"
+          :title="t('player.switchScreenTitle')"
+          @click.stop="openScreenPicker"
+        >
+          <span>{{ t('player.switchScreen') }}</span>
+        </button>
+        <button
+          type="button"
+          class="fullscreen-fab"
+          :title="t('player.fullscreenTitle')"
+          @click.stop="enterFullscreen"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+          </svg>
+          <span>{{ t('player.fullscreen') }}</span>
+        </button>
+      </div>
     </template>
   </div>
 </template>
@@ -217,6 +235,54 @@ let cursorTimer: ReturnType<typeof setTimeout> | null = null
 let wakeLockSentinel: { release: () => Promise<void> } | null = null
 
 const cacheKey = (code: string) => `screencast:cache:${code}`
+const LAST_CODE_KEY = 'screencast:last_code'
+
+function getLastCode(): string {
+  try {
+    return (localStorage.getItem(LAST_CODE_KEY) || '').trim()
+  } catch {
+    return ''
+  }
+}
+
+function saveLastCode(code: string) {
+  try {
+    if (code.trim()) localStorage.setItem(LAST_CODE_KEY, code.trim())
+  } catch {
+    // ignore
+  }
+}
+
+function clearLastCodeIfMatch(code: string) {
+  try {
+    if (getLastCode() === code.trim()) {
+      localStorage.removeItem(LAST_CODE_KEY)
+    }
+  } catch {
+    // ignore
+  }
+}
+
+let cornerTapCount = 0
+let cornerTapTimer: ReturnType<typeof setTimeout> | null = null
+
+function onCornerHotspotClick() {
+  cornerTapCount += 1
+  if (cornerTapTimer) clearTimeout(cornerTapTimer)
+  if (cornerTapCount >= 5) {
+    cornerTapCount = 0
+    openScreenPicker()
+    return
+  }
+  cornerTapTimer = setTimeout(() => {
+    cornerTapCount = 0
+  }, 2000)
+}
+
+function openScreenPicker() {
+  notFound.value = false
+  router.replace({ path: '/player', query: { select: '1' } })
+}
 
 function loadCache(code: string) {
   try {
@@ -372,6 +438,7 @@ async function syncOnce(code: string): Promise<'ok' | 'not_found' | 'offline'> {
   try {
     const data = await fetchDevice(code, false)
     notFound.value = false
+    saveLastCode(code)
     applyDeviceConfig(data)
     return 'ok'
   } catch (err: any) {
@@ -380,6 +447,7 @@ async function syncOnce(code: string): Promise<'ok' | 'not_found' | 'offline'> {
       device.value = null
       offline.value = false
       cleanupConnection()
+      clearLastCodeIfMatch(code)
       try {
         localStorage.removeItem(cacheKey(code))
       } catch {
@@ -426,13 +494,13 @@ async function startStream(code: string) {
 function enterCode(code: string) {
   const cleaned = code.trim()
   if (!cleaned) return
+  saveLastCode(cleaned)
   enterFullscreen()
   router.replace({ path: '/player', query: { code: cleaned } })
 }
 
 function backToSelect() {
-  notFound.value = false
-  router.replace({ path: '/player' })
+  openScreenPicker()
 }
 
 function checkFullscreenState() {
@@ -556,6 +624,12 @@ watch(
       cursorHidden.value = false
       notFound.value = false
       device.value = null
+      const forceSelect = route.query.select === '1'
+      const lastCode = !forceSelect ? getLastCode() : ''
+      if (lastCode) {
+        router.replace({ path: '/player', query: { code: lastCode } })
+        return
+      }
       try {
         allDevices.value = await fetchDevices()
       } catch {
@@ -584,6 +658,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange)
   if (clockTimer) clearInterval(clockTimer)
   if (cursorTimer) clearTimeout(cursorTimer)
+  if (cornerTapTimer) clearTimeout(cornerTapTimer)
 })
 </script>
 
@@ -605,11 +680,27 @@ onBeforeUnmount(() => {
   cursor: none !important;
 }
 
-.fullscreen-fab {
+.corner-switch-hotspot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 68px;
+  height: 68px;
+  z-index: 35;
+  background: transparent;
+}
+
+.player-fab-group {
   position: fixed;
   right: 18px;
   bottom: 18px;
   z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fullscreen-fab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -624,6 +715,13 @@ onBeforeUnmount(() => {
   cursor: pointer;
   opacity: 0.78;
   transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+.setup-switch-tip {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #8ea4c2;
+  line-height: 1.5;
 }
 
 .fullscreen-fab:hover {

@@ -102,7 +102,16 @@ const messages: Record<Locale, Record<string, string>> = {
     'player.reconnecting': 'Reconnecting...',
     'player.fullscreen': 'Fullscreen',
     'player.fullscreenTitle': 'Enter Fullscreen',
+    'player.switchScreen': 'Switch',
+    'player.switchScreenTitle': 'Switch to another screen',
+    'player.switchTip': 'Tip: The last opened screen auto-launches next time. In fullscreen/PWA mode, tap the top-left corner 5 times to switch.',
     'player.welcomeFallback': 'Welcome',
+    'player.pwaTitle': 'Install as Fullscreen App (PWA)',
+    'player.pwaDescPrompt': 'Install ScreenCast to your desktop or home screen for a clean, distraction-free fullscreen display.',
+    'player.pwaDescIos': 'Tap the Safari Share icon, then choose "Add to Home Screen" to launch in fullscreen mode.',
+    'player.pwaDescGeneric': 'Use your browser menu → "Install App" or "Add to Home Screen" to run in standalone fullscreen mode.',
+    'player.pwaInstallBtn': 'Install App',
+    'player.pwaDismiss': 'Dismiss',
 
     // AdminPasswordView
     'pwd.title': 'Change Admin Password',
@@ -446,7 +455,16 @@ const messages: Record<Locale, Record<string, string>> = {
     'player.reconnecting': '网络重连中',
     'player.fullscreen': '全屏',
     'player.fullscreenTitle': '全屏展示',
+    'player.switchScreen': '切换屏幕',
+    'player.switchScreenTitle': '切换其他屏幕',
+    'player.switchTip': '提示：下次打开将自动进入上次播放的大屏；全屏或 PWA 模式下，连续点击屏幕左上角 5 次可切回选屏页。',
     'player.welcomeFallback': '欢迎光临',
+    'player.pwaTitle': '安装为独立全屏应用（PWA）',
+    'player.pwaDescPrompt': '将 ScreenCast 安装到桌面或主屏幕，启动即无地址栏全屏展示，更适合大屏与平板终端。',
+    'player.pwaDescIos': '点击 Safari 分享按钮，选择「添加到主屏幕」，即可隐藏地址栏全屏运行。',
+    'player.pwaDescGeneric': '可在浏览器右上角菜单点击「安装应用 / 添加到主屏幕」，以独立全屏窗口运行。',
+    'player.pwaInstallBtn': '立即安装',
+    'player.pwaDismiss': '不再提示',
 
     // AdminPasswordView
     'pwd.title': '修改管理员密码',
