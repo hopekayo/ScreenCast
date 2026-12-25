@@ -1,6 +1,6 @@
 # ScreenCast — 极简远程大屏播控系统
 
-[English](README.md) | 简体中文
+[English](README.md) | 简体中文 | [🗺️ 需求征集与产品路线图](https://github.com/hopekayo/ScreenCast/discussions/1)
 
 轻量级、零数据库依赖的远程大屏 / 会议室门口屏 / 展厅看板播控系统。任意现有 Web 页面只需作为一条 `url` 链接接入，即可统一远程切换网页、图片、视频、欢迎文案、轮播列表、临时插播与底部跑马灯。
 
