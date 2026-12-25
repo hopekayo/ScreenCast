@@ -1,6 +1,6 @@
 # ScreenCast — Lightweight Remote Digital Signage & Screen Broadcast System
 
-English | [简体中文](README.zh-CN.md)
+English | [简体中文](README.zh-CN.md) | [🗺️ Roadmap & Feature Requests](https://github.com/hopekayo/ScreenCast/discussions/1)
 
 A lightweight, zero-database remote broadcast and digital signage system for meeting room door tablets, lobby displays, and office dashboards. Turn any browser into a remotely controlled screen—embed existing web dashboards via `url`, or push images, videos, welcome banners, rotating playlists, temporary overrides, and bottom marquee notices in real time.
 
