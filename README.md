@@ -4,6 +4,10 @@ English | [简体中文](README.zh-CN.md)
 
 A lightweight, zero-database remote broadcast and digital signage system for meeting room door tablets, lobby displays, and office dashboards. Turn any browser into a remotely controlled screen—embed existing web dashboards via `url`, or push images, videos, welcome banners, rotating playlists, temporary overrides, and bottom marquee notices in real time.
 
+### Live Demo — Real-Time Dual-Screen Sync (Admin → Player via SSE)
+
+![ScreenCast Real-Time Dual-Screen Sync Demo](docs/screenshots/demo-sync.gif)
+
 ## Screenshots
 
 ### Admin Console (Batch-First Playlist + Per-Screen Override + Live Preview Dock)
