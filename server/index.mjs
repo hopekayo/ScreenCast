@@ -185,7 +185,13 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 100 * 1024 * 1024 }, // 100MB
+  limits: {
+    fileSize: 100 * 1024 * 1024, // 100MB
+    files: 1,
+    fields: 10,
+    parts: 20,
+    fieldArrayIndexLimit: 10,
+  },
 })
 
 app.post('/api/upload', requireAdmin, upload.single('file'), (req, res) => {
